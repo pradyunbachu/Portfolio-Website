@@ -1,7 +1,7 @@
 import { projects, experience, skills } from './content.js';
 
 export const keywords = {
-  voxal: ['voxel', 'vocal', 'vox all', 'voxal', 'pantry', 'grocery', 'groceries', 'shopping list', 'receipts', 'meal planning', 'spending', 'expense tracker', 'shopping', 'pantry management', 'receipt scanner'],
+  voxal: ['voxel', 'vocal', 'vox all', 'voxal', 'pantry', 'grocery', 'groceries', 'shopping list', 'receipts', 'meal planning', 'spending', 'expense tracker', 'expense tracking', 'tracking expenses', 'expenses', 'meal planner', 'budgeting', 'shopping', 'pantry management', 'receipt scanner'],
   lotus: ['lotus', 'healthcare', 'health care', 'symptoms', 'medical costs', 'health', 'health benefits', 'insurance', 'patient', 'disease'],
   redline: ['red line', 'redline', 'computer vision', 'vehicle damage', 'car damage', 'repair costs', 'car repair', 'yolo'],
   pulse: ['pulse', 'stocks', 'stock market', 'market data', 'market pipeline', 'stock prices', 'airflow', 'stock', 'stocks dashboard'],
@@ -27,9 +27,13 @@ const destinations = Object.entries({ ...keywords, ...sections }).map(([id, term
   [id, terms.map(normalize)]);
 const includes = (text, term) => (' ' + text + ' ').includes(' ' + term + ' ');
 
+function namedProjects(query) {
+  return projects.filter(project => includes(query, normalize(project.title)));
+}
+
 export function matchTopic(text) {
   const query = normalize(text);
-  const names = projects.filter(p => includes(query, normalize(p.title)));
+  const names = namedProjects(query);
   if (names.length) return names.length === 1 ? names[0].id : 'projects';
   if (/\b(voice ai|voice projects|voice assistant projects)\b/.test(query)) return 'projects';
   const matches = destinations.filter(([, terms]) => terms.some(term => includes(query, term)));
@@ -38,13 +42,15 @@ export function matchTopic(text) {
   return matches[0]?.[0];
 }
 
+const negated = /\b(dont|do not|never|not|didnt|shouldnt|without opening|stay here)\b/;
+const comparison = /\b(compare|comparison|versus|vs|difference|between|list all|all the projects|which projects)\b/;
 const navigate = /\b(show|open|take me|go to|go back to|bring me|bring up|pull up|navigate|scroll|jump|head to|switch to|let me see|can i see|can i view|display|find)\b/;
 const endCall = /^(?:(?:can you|could you|please|lets) )?(?:end (?:the |this |our |my )?(?:call|session|conversation|chat)|hang up|disconnect|stop listening|turn (?:off (?:the )?mic(?:rophone)?|(?:the )?mic(?:rophone)? off))(?: please| now)?$/;
 
 export function voiceCommand(text, previous) {
   const query = normalize(text);
   if (endCall.test(query.replace(/^(?:ok|okay|alright|hey) /, ''))) return 'end';
-  if (/\b(dont|do not|never|not|didnt|shouldnt)\b/.test(query)) return;
+  if (negated.test(query)) return;
   if (/^(?:please |can you )?(?:close|dismiss|exit)(?: (?:the |this )?(?:it|that|this|project|window|dialog|details))?(?: please)?$/.test(query)
     || /^(?:go |take me )?back$/.test(query)) return 'close';
   if (!navigate.test(query) && !/^(?:next|previous) (?:one|project)$/.test(query)) return;
@@ -59,4 +65,46 @@ export function voiceCommand(text, previous) {
   if (topic) return topic;
   if (/^(?:show me|open|go to) (?:the )?project$/.test(query)) return previous ?? 'projects';
   if (/\b(it|that|this|there|the app|that one)(?: place| one| project| app)?(?: please| now)?$/.test(query) || query === 'show me') return previous;
+}
+
+// The visitor can describe a project without saying its title. In that case
+// the spoken answer may identify it. Only one view change is allowed per turn.
+export function createVoiceRouter(topic, onNavigate, onEnd) {
+  let followReply = false;
+  let reply = '';
+
+  function go(destination, source) {
+    followReply = false;
+    if (import.meta.env?.DEV) console.debug('[guide] navigation', source, destination);
+    if (destination === 'end') return onEnd();
+    if (destination !== 'close') topic.current = destination;
+    onNavigate(destination);
+  }
+
+  function hear(text) {
+    reply = '';
+    followReply = false;
+    const query = normalize(text);
+    const command = voiceCommand(text, topic.current);
+    if (command) return go(command, 'command');
+
+    const subject = matchTopic(text);
+    followReply = !negated.test(query) && !comparison.test(query) && namedProjects(query).length < 2;
+    if (followReply && subject) topic.current = subject;
+    if (import.meta.env?.DEV) console.debug('[guide] request', subject ?? 'unknown', 'followReply', followReply);
+  }
+
+  function respond(text) {
+    if (!followReply) return;
+    reply += ' ' + text;
+    const query = normalize(reply);
+    const names = namedProjects(query);
+    if (names.length > 1 || comparison.test(query) || /\b(cant|cannot|couldnt|unable to|only talk about)\b/.test(query)) {
+      followReply = false;
+      return;
+    }
+    if (names.length === 1) go(names[0].id, 'spoken answer');
+  }
+
+  return { hear, respond };
 }

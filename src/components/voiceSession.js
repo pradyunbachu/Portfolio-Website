@@ -1,4 +1,4 @@
-import { matchTopic, voiceCommand, keywords } from '../data/voiceNavigation';
+import { createVoiceRouter } from '../data/voiceNavigation';
 import { PipecatClient } from '@pipecat-ai/client-js';
 import { WebSocketTransport, WavMediaManager } from '@pipecat-ai/websocket-transport';
 
@@ -29,13 +29,9 @@ class GuideAudio extends WavMediaManager {
 }
 
 export async function connectVoice({ signal, onStatus, onLevel, onEnd, topic, onNavigate }) {
-  let reply = '';
+  const router = createVoiceRouter(topic, onNavigate, onEnd);
   function handleSpeech({ text, final, input_type }) {
-    if (!final || input_type !== 'transcription') return;
-    const command = voiceCommand(text, topic.current);
-    if (command === 'end') return onEnd();
-    if (command) onNavigate(command);
-    if (command !== 'close') topic.current = command ?? matchTopic(text) ?? topic.current;
+    if (final && input_type === 'transcription') router.hear(text);
   }
 
   // Vercel limits each connection to five minutes. Renew between turns.
@@ -55,13 +51,8 @@ export async function connectVoice({ signal, onStatus, onLevel, onEnd, topic, on
       await runConnection({
         signal: connection.signal, onLevel, onEnd, handleSpeech,
         onSpeech: value => { speaking = value; },
-        onReply(text) {
-          reply += ' ' + text;
-          const mentioned = matchTopic(reply);
-          if (keywords[mentioned]) topic.current = mentioned;
-        },
+        onReply: router.respond,
         onStatus(status) {
-          if (status === 'Thinking') reply = '';
           listening = status === 'Listening';
           if (renewalDue && listening && !speaking) close();
           else onStatus(status);
