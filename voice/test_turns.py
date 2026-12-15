@@ -72,3 +72,14 @@ class VoiceTurnTests(unittest.IsolatedAsyncioTestCase):
         final = TranscriptionFrame("What about Lotus?", "", "", finalized=True)
         frames = await self.send(start, InterimTranscriptionFrame("Um", "", ""), partial, final, end)
         self.assertEqual(frames, [start, partial, final, end])
+
+    def test_section_questions_keep_project_examples_out_of_context(self):
+        for query in ["What languages do I know?", "What programming languages does he know?",
+                      "Tell me about his experience", "What did he study?",
+                      "How do I contact him?", "Go to the top"]:
+            self.assertTrue(in_scope(query), query)
+            self.assertNotIn("Voxal", facts_for(query), query)
+        self.assertIn("Python", facts_for("What languages do I know?"))
+        self.assertIn("Deepgram", facts_for("Where did he work?"))
+        self.assertIn("Voxal", facts_for("What languages did he use for Voxal?"))
+        self.assertIn("Lotus", facts_for("Tell me about his projects"))

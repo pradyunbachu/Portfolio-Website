@@ -74,11 +74,55 @@ test('negations, comparisons, refusals and generic words never pick a project fr
     ["Don't open Voxal", 'Voxal is a shopping assistant.'],
     ['Compare them', 'Voxal is one example.'],
     ['What has he built?', 'Voxal and Lotus are two projects.'],
-    ['Did he study finance?', 'He worked with stock market data.'],
+    ['Does he know finance?', 'He used Python in Voxal.'],
     ['Tell me about it', 'I cannot answer that about Voxal.'],
   ]) {
     router.hear(request);
     router.respond(answer);
   }
   assert.deepEqual(shown, []);
+});
+
+test('section questions win over project mentions in every chunk of the reply', () => {
+  for (const [question, expected] of Object.entries({
+    'What languages do I know?': 'skills',
+    'What programming languages does he know?': 'skills',
+    'Tell me about his skills': 'skills',
+    'What is his work experience?': 'experience',
+    'What experience does he have in computer vision?': 'experience',
+    'Show me his Airflow skills': 'skills',
+    'Where did he work?': 'experience',
+    'What did he study?': 'about',
+    'Did he study finance?': 'about',
+    'Tell me about his projects': 'projects',
+    'What projects has he worked on?': 'projects',
+    'List all his languages': 'skills',
+    'Tell me about Pradyun': 'about',
+    'How do I contact him?': 'contact',
+    'Show me the social links': 'contact',
+    'Go back to the top': 'top',
+  })) {
+    const shown = [];
+    const topic = { current: 'voxal' };
+    const router = createVoiceRouter(topic, id => shown.push(id));
+    router.hear(question);
+    router.respond('For example, Voxal');
+    router.respond(' and Lotus.');
+    assert.deepEqual(shown, [expected], question);
+    assert.equal(topic.current, expected);
+  }
+});
+
+test('explicit project questions take priority over section terms and reply wording', () => {
+  const shown = [];
+  const router = createVoiceRouter({}, id => shown.push(id));
+  router.hear('What languages did he use for Voxal?');
+  router.respond('Pulse is another project.');
+  router.hear('What does Lotus do?');
+  router.respond('Lotus includes insurance comparison.');
+  router.hear('Show me his skills');
+  router.respond('He used Python on Redline.');
+  router.hear('Do not open his experience');
+  router.respond('Voxal.');
+  assert.deepEqual(shown, ['voxal', 'lotus', 'skills']);
 });

@@ -48,6 +48,13 @@ portfolio = json.loads(Path(__file__).with_name("portfolio.json").read_text())
 work = {key: portfolio[key] for key in ("about", "experience")}
 work_facts = json.dumps(work)
 sections = portfolio.pop("sections")
+section_facts = {
+    "experience": work_facts,
+    "skills": json.dumps({"skills": portfolio["skills"]}),
+    "about": json.dumps({"about": portfolio["about"]}),
+    "contact": "Contact links are in the header.",
+    "top": "The project player is at the top of the page.",
+}
 all_facts = json.dumps(portfolio)
 keyterms = ["Pradyun Bachu", "UW Madison", *[p["title"] for p in portfolio["projects"]],
             *[job["org"] for job in work["experience"]]]
@@ -55,6 +62,10 @@ PROMPT = """You are Pradyun Bachu’s AI portfolio guide. Refer to him in third 
 Answer only about his work, projects, skills and education using the public facts below.
 Use the conversation to resolve follow-ups. Ask one brief clarification if needed.
 Give the direct answer first, in one or two short spoken sentences, then yield the floor.
+For general section questions, answer from that section alone. Never introduce
+a project as an example of a skill or carry a previous project into a new topic.
+For general programming language questions, list the languages in Skills.
+If the visitor names a project, answer about that project specifically.
 Use exact project names. Distinguish plans, team work and work in progress from shipped work.
 Keep experience and projects separate. A project that uses an employer’s technology is
 not work for that employer. For questions about an internship, use only the about and
@@ -73,11 +84,23 @@ Public facts:
 
 
 def facts_for(question):
-    question = question.casefold()
-    if "project" in question or any(p["title"].casefold() in question for p in portfolio["projects"]):
+    query = " ".join(re.findall(r"\w+", question.casefold()))
+    words = f" {query} "
+    if re.search(r"\bprojects?\b", query) or any(
+        f" {project['title'].casefold()} " in words for project in portfolio["projects"]
+    ):
         return all_facts
-    if "intern" in question or any(job["org"].casefold() in question for job in work["experience"]):
+    if re.search(r"\b(experience|internships?)\b", query):
         return work_facts
+    if re.search(r"\b(skills|languages|tech stack)\b", query) and " app " not in words:
+        return section_facts["skills"]
+    if any(f" {term} " in words for term in PROJECT_TERMS):
+        return all_facts
+    if query.endswith((" about", " about pradyun")) or query == "about":
+        return section_facts["about"]
+    for section, facts in section_facts.items():
+        if any(f" {term.casefold()} " in words for term in sections[section] if term != "about"):
+            return facts
     return all_facts
 
 
@@ -114,7 +137,7 @@ PRIVATE_OR_TASK = re.compile(
 PROFILE = re.compile(
     r"\b(experience|projects?|skills?|internships?|education|university|degree|major|career|"
     r"portfolio|resume|background|qualifications|job|employers?|work history|accomplishments|"
-    r"contact|technologies|tech stack|programming languages|robotics)\b"
+    r"contact|technologies|tech stack|programming languages|languages? do i know|robotics)\b"
 )
 PERSON = re.compile(r"\b(pradyun|bachu|he|his|him|you|your)\b")
 PERSONAL_QUESTION = re.compile(

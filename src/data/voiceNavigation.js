@@ -11,12 +11,12 @@ export const keywords = {
 };
 
 export const sections = {
-  experience: ['experience', 'work experience', 'career', 'internship', 'internships', 'jobs', 'employment', 'work history', 'deep gram', 'united nations', 'robotics', 'peddie hacks', 'peddie', 'un desa', 'deepgram', 'alla core', ...experience.flatMap(job => [job.org, job.title])],
-  skills: ['skills', 'tech stack', 'technologies', 'languages', 'frameworks', 'tools', 'data and cloud', ...skills.flatMap(group => [group.label, ...group.items.filter(item => item.length > 1)])],
-  about: ['about', 'bio', 'about me', 'background', 'education', 'college', 'school', 'madison', 'university'],
-  contact: ['contact', 'email', 'e mail', 'linkedin', 'linked in', 'github', 'git hub', 'socials', 'social links'],
+  experience: ['experience', 'work experience', 'career', 'internship', 'internships', 'jobs', 'employment', 'work history', 'where did he work', 'where has he worked', 'where have you worked', 'where did you work', 'where did pradyun work', 'where he worked', 'employers', 'deep gram', 'united nations', 'robotics', 'peddie hacks', 'peddie', 'un desa', 'deepgram', 'alla core', ...experience.flatMap(job => [job.org, job.title])],
+  skills: ['skills', 'tech stack', 'technologies', 'language', 'languages', 'coding skills', 'frameworks', 'tools', 'data and cloud', ...skills.flatMap(group => [group.label, ...group.items.filter(item => item.length > 1)])],
+  about: ['about', 'bio', 'about me', 'about him', 'about yourself', 'who is pradyun', 'who are you', 'background', 'did he study', 'do you study', 'does he study', 'did pradyun study', 'studies', 'studying', 'degree', 'major', 'education', 'college', 'school', 'madison', 'university'],
+  contact: ['contact', 'email', 'e mail', 'linkedin', 'linked in', 'github', 'git hub', 'socials', 'social links', 'get in touch', 'reach him', 'reach you'],
   projects: ['projects', 'work', 'project list', 'portfolio', 'gallery', 'all projects', 'portfolio projects', 'voice projects'],
-  top: ['home', 'top', 'start', 'beginning', 'landing page', 'player'],
+  top: ['home', 'top', 'start', 'beginning', 'landing page', 'player', 'project shuffle'],
 };
 
 function normalize(text) {
@@ -36,14 +36,20 @@ export function matchTopic(text) {
   const names = namedProjects(query);
   if (names.length) return names.length === 1 ? names[0].id : 'projects';
   if (/\b(voice ai|voice projects|voice assistant projects)\b/.test(query)) return 'projects';
-  const matches = destinations.filter(([, terms]) => terms.some(term => includes(query, term)));
+  if (/\babout pradyun$/.test(query)) return 'about';
+  // Explicit section requests outrank broad project keywords like “computer vision”.
+  if (/\b(experience|internships?)\b/.test(query)) return 'experience';
+  if (/\b(skills|languages|tech stack)\b/.test(query) && !/\b(app|project)\b/.test(query)) return 'skills';
+  const matches = destinations.filter(([, terms]) => terms.some(term => includes(query, term)
+    && (term !== 'about' || /(?:^| )about(?: section| page)?$/.test(query))
+    && (term !== 'work' || !/\bdoes (?:it|this|that) work\b/.test(query))));
   const specific = matches.filter(([id]) => keywords[id]);
   if (specific.length > 1) return 'projects';
   return matches[0]?.[0];
 }
 
 const negated = /\b(dont|do not|never|not|didnt|shouldnt|without opening|stay here)\b/;
-const comparison = /\b(compare|comparison|versus|vs|difference|between|list all|all the projects|which projects)\b/;
+const comparison = /\b(compare|comparison|versus|vs|difference|between)\b/;
 const navigate = /\b(show|open|take me|go to|go back to|bring me|bring up|pull up|navigate|scroll|jump|head to|switch to|let me see|can i see|can i view|display|find)\b/;
 const endCall = /^(?:(?:can you|could you|please|lets) )?(?:end (?:the |this |our |my )?(?:call|session|conversation|chat)|hang up|disconnect|stop listening|turn (?:off (?:the )?mic(?:rophone)?|(?:the )?mic(?:rophone)? off))(?: please| now)?$/;
 
@@ -88,10 +94,14 @@ export function createVoiceRouter(topic, onNavigate, onEnd) {
     const command = voiceCommand(text, topic.current);
     if (command) return go(command, 'command');
 
+    if (negated.test(query) || comparison.test(query) || namedProjects(query).length > 1) return;
+
+    // Resolve the visitor's own topic first. An example in the answer must
+    // never replace a section or a specific project they already identified.
     const subject = matchTopic(text);
-    followReply = !negated.test(query) && !comparison.test(query) && namedProjects(query).length < 2;
-    if (followReply && subject) topic.current = subject;
-    if (import.meta.env?.DEV) console.debug('[guide] request', subject ?? 'unknown', 'followReply', followReply);
+    if (subject) return go(subject, 'question');
+    // Only infer a missing project name for requests about an app or build.
+    followReply = !/\b(list all|which projects)\b/.test(query) && /\b(app|project|built|build|created|made|the one|the tool)\b/.test(query);
   }
 
   function respond(text) {
