@@ -1,41 +1,18 @@
-import { useEffect, useState } from 'react';
+import SoundToggle from './SoundToggle';
+import Synth from './Synth';
+import ProjectPlayer from './ProjectPlayer';
+import { Dots } from './HeroStudies';
+import './hero.css';
 
-const HEADLINE = "Hi, I'm Pradyun";
-const SUB = 'CS & Econ @UW-Madison. Building things.';
-const TYPE_SPEED_MS = 90;
-const START_DELAY_MS = 200;
+const study = new URLSearchParams(window.location.search).get('hero');
+const Hero = study === 'synth' ? Synth : study === 'dots' ? Dots : ProjectPlayer;
 
-export default function Landing() {
-  const [typed, setTyped] = useState('');
-  const [done, setDone] = useState(false);
-
-  useEffect(() => {
-    let tick;
-    const startId = setTimeout(() => {
-      let i = 0;
-      tick = setInterval(() => {
-        i++;
-        setTyped(HEADLINE.slice(0, i));
-        if (i >= HEADLINE.length) {
-          clearInterval(tick);
-          setDone(true);
-        }
-      }, TYPE_SPEED_MS);
-    }, START_DELAY_MS);
-    return () => {
-      clearTimeout(startId);
-      if (tick) clearInterval(tick);
-    };
-  }, []);
-
+export default function Landing({ onOpen }) {
   return (
-    <header className="landing">
-      <h1 className="landing-headline">
-        {typed}
-        <span className="landing-caret" aria-hidden="true">|</span>
-      </h1>
-      <p className="landing-sub" data-show={done || undefined}>{SUB}</p>
-      <span className="landing-scroll" data-show={done || undefined}>↓ scroll</span>
+    <header>
+      <Hero onOpen={onOpen} />
+      <div className="hero-tools"><SoundToggle /></div>
+      <a className="down" href="#about" aria-label="Scroll to About">↓</a>
     </header>
   );
 }

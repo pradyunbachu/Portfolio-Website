@@ -4,28 +4,18 @@ import { experience } from '../data/content';
 export default function Experience() {
   return (
     <Section id="experience" label="Experience">
-      <div className="exp-list">
-        {experience.map((item, i) => {
-          const side = i % 2 === 0 ? 'left' : 'right';
-          return (
-            <div
-              className="exp-item"
-              data-side={side}
-              key={`${item.org}-${item.date}`}
-            >
-              <span className="exp-dot" aria-hidden="true" />
-              <div className="exp-body">
-                <div className="exp-date">{item.date}</div>
-                <div className="exp-title">{item.title}</div>
-                <div className="exp-org">
-                  {item.org}
-                  {item.location ? ` · ${item.location}` : ''}
-                </div>
-              </div>
+      <ol className="timeline">
+        {experience.map(({ title, org, logo, date, location }) => (
+          <li key={org}>
+            <div>
+              <small>{date.replace(/([A-Za-z]{3})[a-z]+/g, '$1')}</small>
+              <h3>{title}</h3>
+              <p>{org} · {location}</p>
             </div>
-          );
-        })}
-      </div>
+            <img src={`/experience/${logo}`} alt="" width="32" height="32" loading="lazy" />
+          </li>
+        ))}
+      </ol>
     </Section>
   );
 }

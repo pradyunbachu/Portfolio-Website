@@ -32,6 +32,8 @@ jobs:
         run: npm ci
       
       - name: Build
+        env:
+          VITE_VOICE_URL: ${{ vars.VITE_VOICE_URL }}
         run: npm run build
       
       - name: Setup Pages

@@ -1,0 +1,97 @@
+.player {
+  width: min(88%, 356px);
+  color: #242421;
+  padding-top: 16px;
+}
+.sleeves, .queue {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: clamp(255px, 38svh, 306px);
+}
+.sleeve {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: 11px;
+  background: #fffefa;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px #2319080c, 0 2px 4px #20191016, 0 12px 24px -8px #271e0f33;
+  transition: transform 340ms var(--ease);
+}
+.sleeve[data-depth="2"] { transform: translate(-4%, -2%) rotate(-8deg) }
+.sleeve[data-depth="1"] { transform: translate(4%, -2%) rotate(7deg) }
+.cover-images {
+  display: grid;
+  place-items: center;
+  background: #e6e3de;
+  border-radius: 3px;
+  container-type: inline-size;
+}
+.cover-images > *, .preview .type-cover {
+  width: 96%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 2px 7px #0002;
+}
+.preview { container-type: inline-size }
+.preview .type-cover { width: 91% }
+[data-project="pulse"] img { object-position: center 75% }
+.type-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #30322f;
+  color: #f6f3ec;
+  padding: 5%;
+  text-align: left;
+}
+.type-cover strong { font-size: 10cqw; font-weight: 450; letter-spacing: -.055em; line-height: 1.03 }
+.type-cover small { color: #d0d1c9; font: 3cqw ui-monospace, monospace }
+.track {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 10px;
+  align-items: center;
+  margin-top: 34px;
+}
+.track button { text-align: left; font-size: 18px; font-weight: 530; letter-spacing: -.035em }
+.track button span { color: var(--muted); font-size: 14px }
+.track small { font-variant-numeric: tabular-nums }
+.track p { grid-column: 1/-1; margin-top: 3px; font-size: 13px; min-height: 3em }
+.progress { display: flex; gap: 4px; margin: 13px 0 18px }
+.progress i { flex: 1; overflow: hidden; background: #d9d6cf; border-radius: 3px; height: 3px }
+.progress .past { background: #86847e }
+.progress .now { background: #252523 }
+.progress .now:has(span) { background: #d9d6cf }
+.progress span { display: block; background: #252523; height: 100%; transform-origin: left; animation: advance linear both }
+@keyframes advance { from { transform: scaleX(0) } }
+.transport { display: flex; align-items: center; justify-content: space-between }
+.transport button { display: grid; place-items: center; width: 44px; height: 44px; position: relative }
+.transport .play { background: #181817; color: white; border-radius: 50%; width: 50px; height: 50px }
+.transport button:is([aria-pressed=false],[aria-expanded=false]) { color: #827f78 }
+.transport button:is([aria-pressed=true],[aria-expanded=true])::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.queue { display: grid; grid-template-rows: repeat(7, 1fr) }
+.queue button { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--line); text-align: left }
+.queue button[aria-current=true] { font-weight: 620 }
+@media (hover: hover) and (pointer: fine) {
+  .sleeves:hover .sleeve[data-depth="0"] { transform: translateY(-4px) }
+  .transport button:hover { transform: scale(1.08) }
+  .transport button:active { transform: scale(.95) }
+  .queue button:hover, .track button:hover { color: var(--muted) }
+}
+@media (max-width: 450px) {
+  .track button { font-size: 16px }
+  .track small { font-size: 11px }
+  .player { width: 90% }
+}
+header:has(.player) { min-height: 590px }

@@ -1,40 +1,44 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { projects } from './data/content';
+import GuideLauncher from './components/GuideLauncher';
 import Nav from './components/Nav';
 import Landing from './components/Landing';
+import Skills from './components/Skills';
 import About from './components/About';
 import Experience from './components/Experience';
-import Projects from './components/Projects';
-import Contact from './components/Contact';
+import Projects, { ProjectDialog } from './components/Projects';
 import Footer from './components/Footer';
 
-function getInitialTheme() {
-  if (typeof window === 'undefined') return 'light';
-  const stored = window.localStorage.getItem('theme');
-  if (stored === 'light' || stored === 'dark') return stored;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
 export default function App() {
-  const [theme, setTheme] = useState(getInitialTheme);
+  const [selected, setSelected] = useState(null);
+  const [dialogHost, setDialogHost] = useState(null);
 
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    window.localStorage.setItem('theme', theme);
-  }, [theme]);
-
-  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+  function navigate(destination) {
+    const project = projects.find(item => item.id === destination);
+    setSelected(project ?? null);
+    if (destination === 'close') return;
+    // Wait for any open modal to release the page scroll lock.
+    requestAnimationFrame(() => {
+      const target = document.getElementById(project ? 'project-' + project.id : destination);
+      target?.scrollIntoView({ block: project ? 'center' : 'start' });
+    });
+  }
 
   return (
     <>
-      <Nav theme={theme} onToggleTheme={toggleTheme} />
-      <main className="page">
-        <Landing />
+      <Nav />
+      <main>
+        <Landing onOpen={setSelected} />
         <About />
+        <Projects onOpen={setSelected} />
         <Experience />
-        <Projects />
-        <Contact />
-        <Footer />
+        <Skills />
       </main>
+      <Footer />
+      {(import.meta.env.DEV || import.meta.env.VITE_VOICE_URL) && (
+        <GuideLauncher onNavigate={navigate} project={selected} dialogHost={dialogHost} />
+      )}
+      {selected && <ProjectDialog guideHost={setDialogHost} project={selected} onClose={() => setSelected(null)} />}
     </>
   );
 }
