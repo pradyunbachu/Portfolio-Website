@@ -30,3 +30,9 @@ yarn-error.log*
 # Playwright artifacts
 .playwright-mcp/
 
+# Local voice server
+.venv/
+.env
+__pycache__/
+voice/portfolio.json
+/.voice-vercel/

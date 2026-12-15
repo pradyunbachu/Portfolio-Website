@@ -5,15 +5,19 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "voice": "node voice/export.mjs && .venv/bin/python -m uvicorn voice.server:app --env-file .env --host 127.0.0.1 --port 7860 --log-level warning",
+    "voice:prepare": "node voice/prepare-vercel.mjs"
   },
   "dependencies": {
+    "@pipecat-ai/client-js": "^1.19.0",
+    "@pipecat-ai/websocket-transport": "^1.9.0",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "visi-react": "^0.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.1",
     "vite": "^5.0.8"
   }
 }
-
