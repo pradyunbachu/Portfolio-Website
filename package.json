@@ -7,7 +7,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "voice": "node voice/export.mjs && .venv/bin/python -m uvicorn voice.server:app --env-file .env --host 127.0.0.1 --port 7860 --log-level warning",
-    "voice:prepare": "node voice/prepare-vercel.mjs"
+    "voice:prepare": "node voice/prepare-vercel.mjs",
+    "test": "node --test tests/*.test.js",
+    "eval": "node evals/run.mjs",
+    "eval:live": "node evals/run.mjs live",
+    "eval:voice": "node evals/run.mjs voice"
   },
   "dependencies": {
     "@pipecat-ai/client-js": "^1.19.0",
@@ -18,6 +22,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.1",
+    "jsdom": "^24.1.3",
     "vite": "^5.0.8"
   }
 }

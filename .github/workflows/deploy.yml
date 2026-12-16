@@ -16,29 +16,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  evaluate:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/evals.yml
+
   build:
+    needs: evaluate
+    outputs:
+      entry: ${{ steps.entry.outputs.path }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
-      
+
       - name: Install dependencies
         run: npm ci
-      
+
       - name: Build
         env:
           VITE_VOICE_URL: ${{ vars.VITE_VOICE_URL }}
         run: npm run build
-      
+
+      - name: Record the expected release
+        id: entry
+        run: |
+          entry=$(ls dist/assets/index-*.js)
+          echo "path=${entry#dist}" >> "$GITHUB_OUTPUT"
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
-      
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -55,3 +69,31 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
+  verify:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify the published site after CDN propagation
+        env:
+          EXPECTED_ENTRY: ${{ needs.build.outputs.entry }}
+          VITE_VOICE_URL: ${{ vars.VITE_VOICE_URL }}
+        run: |
+          for attempt in 1 2 3 4; do
+            npm run eval:live && exit 0
+            sleep 10
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published-evals
+          include-hidden-files: true
+          if-no-files-found: error
+          path: .eval-results/live.json
