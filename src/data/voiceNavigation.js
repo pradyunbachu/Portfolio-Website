@@ -13,7 +13,7 @@ export const keywords = {
 export const sections = {
   experience: ['experience', 'work experience', 'career', 'internship', 'internships', 'jobs', 'employment', 'work history', 'where did he work', 'where has he worked', 'where have you worked', 'where did you work', 'where did pradyun work', 'where he worked', 'employers', 'deep gram', 'united nations', 'robotics', 'peddie hacks', 'peddie', 'un desa', 'deepgram', 'alla core', ...experience.flatMap(job => [job.org, job.title])],
   skills: ['skills', 'tech stack', 'technologies', 'language', 'languages', 'coding skills', 'frameworks', 'tools', 'data and cloud', ...skills.flatMap(group => [group.label, ...group.items.filter(item => item.length > 1)])],
-  about: ['about', 'bio', 'about me', 'about him', 'about yourself', 'who is pradyun', 'who are you', 'background', 'did he study', 'do you study', 'does he study', 'did pradyun study', 'studies', 'studying', 'degree', 'major', 'education', 'college', 'school', 'madison', 'university'],
+  about: ['about', 'bio', 'about me', 'about him', 'about yourself', 'who is pradyun', 'who are you', 'background', 'did he study', 'did i study', 'do you study', 'does he study', 'did pradyun study', 'studies', 'studying', 'degree', 'major', 'education', 'college', 'school', 'madison', 'university'],
   contact: ['contact', 'email', 'e mail', 'linkedin', 'linked in', 'github', 'git hub', 'socials', 'social links', 'get in touch', 'reach him', 'reach you'],
   projects: ['projects', 'work', 'project list', 'portfolio', 'gallery', 'all projects', 'portfolio projects', 'voice projects'],
   top: ['home', 'top', 'start', 'beginning', 'landing page', 'player', 'project shuffle'],

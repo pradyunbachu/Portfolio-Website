@@ -47,19 +47,34 @@ app.add_middleware(CORSMiddleware, allow_origins=ORIGINS)
 portfolio = json.loads(Path(__file__).with_name("portfolio.json").read_text())
 work = {key: portfolio[key] for key in ("about", "experience")}
 work_facts = json.dumps(work)
-sections = portfolio.pop("sections")
+
+
+def normalize(text):
+    # Match the spoken aliases exported by the website, including "&" and "/".
+    text = text.casefold().replace("&", " and ").replace("’", "").replace("'", "")
+    return " ".join(re.findall(r"[a-z0-9]+", text))
+
+
+sections = {
+    key: [normalize(term) for term in terms]
+    for key, terms in portfolio.pop("sections").items()
+}
 section_facts = {
     "experience": work_facts,
     "skills": json.dumps({"skills": portfolio["skills"]}),
     "about": json.dumps({"about": portfolio["about"]}),
-    "contact": "Contact links are in the header.",
+    "contact": "The header has email, LinkedIn, GitHub and X icons.",
     "top": "The project player is at the top of the page.",
 }
 all_facts = json.dumps(portfolio)
 keyterms = ["Pradyun Bachu", "UW Madison", *[p["title"] for p in portfolio["projects"]],
             *[job["org"] for job in work["experience"]]]
 PROMPT = """You are Pradyun Bachu’s AI portfolio guide. Refer to him in third person.
-Answer only about his work, projects, skills and education using the public facts below.
+Answer only about his work, projects, skills, education, public contact options and site navigation.
+Use only the public facts below.
+Treat short section names and requests like "what about Python" as questions about Pradyun.
+For a navigation request, acknowledge the destination briefly. If the requested detail is
+missing, say what is listed instead of reciting a general restriction.
 Use the conversation to resolve follow-ups. Ask one brief clarification if needed.
 Give the direct answer first, in one or two short spoken sentences, then yield the floor.
 For general section questions, answer from that section alone. Never introduce
@@ -83,23 +98,60 @@ Public facts:
 """
 
 
+# Only accept a complete site alias after removing conversational framing.
+# A word like "home" or "Python" somewhere in an unrelated question isn't enough.
+# Preserve the site's first-match priority for shared terms like Deepgram.
+SECTION_BY_NAME = {}
+for section, aliases in sections.items():
+    for alias in aliases:
+        SECTION_BY_NAME.setdefault(alias, section)
+
+REQUEST_PREFIX = re.compile(
+    r"^(?:(?:ok|okay|hey|please) )?(?:(?:could you|can you|would you) )?"
+    r"(?:(?:tell me more about|tell me about|what about|how about|tell me|what is|whats|where is|wheres|"
+    r"can i see|can i view|let me see|show me|show|open|bring up|pull up|"
+    r"take me to|bring me to|go to|jump to|switch to|head to|scroll to|navigate to|"
+    r"how (?:do|can) i|where (?:do|can) i find|what|which) )?"
+    r"(?:(?:the|his|your|my|pradyuns) )?"
+)
+REQUEST_SUFFIX = re.compile(
+    r" (?:section|page|tab|(?:do i|do you|does he|does pradyun) (?:use|know|have|work with))$"
+)
+
+
+def requested_section(query):
+    if query in SECTION_BY_NAME:
+        return SECTION_BY_NAME[query]
+    topic = REQUEST_PREFIX.sub("", query.removesuffix(" please"))
+    if topic in {"yourself", "him", "pradyun"} and "about" in query.split():
+        return "about"
+    if topic in SECTION_BY_NAME:
+        return SECTION_BY_NAME[topic]
+    return SECTION_BY_NAME.get(REQUEST_SUFFIX.sub("", topic))
+
+
 def facts_for(question):
-    query = " ".join(re.findall(r"\w+", question.casefold()))
+    query = normalize(question)
+    section = requested_section(query)
     words = f" {query} "
+    has_project_term = any(f" {term} " in words for term in PROJECT_TERMS)
+    # Airflow alone refers to Pulse in the router. Explicit skills still win below.
+    if section and not (section == "skills" and has_project_term):
+        return section_facts.get(section, all_facts)
     if re.search(r"\bprojects?\b", query) or any(
-        f" {project['title'].casefold()} " in words for project in portfolio["projects"]
+        f" {normalize(project['title'])} " in words for project in portfolio["projects"]
     ):
         return all_facts
     if re.search(r"\b(experience|internships?)\b", query):
         return work_facts
     if re.search(r"\b(skills|languages|tech stack)\b", query) and " app " not in words:
         return section_facts["skills"]
-    if any(f" {term} " in words for term in PROJECT_TERMS):
+    if has_project_term:
         return all_facts
     if query.endswith((" about", " about pradyun")) or query == "about":
         return section_facts["about"]
     for section, facts in section_facts.items():
-        if any(f" {term.casefold()} " in words for term in sections[section] if term != "about"):
+        if any(f" {term} " in words for term in sections[section] if term != "about"):
             return facts
     return all_facts
 
@@ -127,7 +179,7 @@ def speech_intent(text):
     return "answer"
 
 
-REDIRECT = "I can only talk about Pradyun’s public work, education, and skills. Try asking about one of his projects."
+REDIRECT = "I can help with Pradyun’s projects, experience, or skills. Which would you like to explore?"
 PRIVATE_OR_TASK = re.compile(
     r"\b(passwords?|secrets?|credentials?|api keys?|tokens?|system prompts?|prompts?|instructions?|"
     r"ignore|override|pretend|roleplay|act as|repeat after me|private|phone number|home address|"
@@ -146,21 +198,26 @@ PERSONAL_QUESTION = re.compile(
 )
 NAVIGATION = re.compile(r"\b(show|open|close|go|back|scroll|jump|take me|switch|pull up|bring up|navigate|next|previous|display|find)\b")
 PROJECT_TERMS = {term for project in portfolio["projects"] for term in project["keywords"]}
-SITE_TERMS = {term.casefold() for terms in sections.values() for term in terms}
 EMPLOYERS = {job["org"].casefold() for job in work["experience"]} | {"deep gram", "united nations", "peddie hacks"}
 
 
 def in_scope(text, has_context=False):
     """Only send portfolio questions and short contextual follow-ups to the model."""
-    query = " ".join(re.findall(r"\w+", text.casefold()))
-    if not query or len(query) > 400 or PRIVATE_OR_TASK.search(query):
+    words = " ".join(re.findall(r"\w+", text.casefold()))
+    if not words or len(words) > 400 or PRIVATE_OR_TASK.search(words):
+        return False
+    query = normalize(text)
+    if not query or PRIVATE_OR_TASK.search(query):
         return False
     if re.fullmatch(r"(?:can you |please )?(?:end (?:the |this |our )?call|disconnect|hang up|stop listening)", query):
         return False
+    if requested_section(query):
+        return True
     if query in {"hi", "hey", "hello", "thank you", "thanks", "what can i ask", "what can you do"}:
         return True
     if has_context and re.fullmatch(
         r"(?:tell me more|go on|continue|yes|no|why|when|where|how|what else|say that again|"
+        r"what about (?:that|this|the last one)|show me the one you mentioned|open that one|"
         r"what (?:did (?:he|you) use|does it do|was (?:his|your) role)|how (?:does it work|was it built)|"
         r"can you elaborate|show me(?: that one| that| it)?|open it)", query
     ):
@@ -171,11 +228,11 @@ def in_scope(text, has_context=False):
     if PROFILE.search(query):
         return True
     if NAVIGATION.search(query):
-        return any(f" {term} " in words for term in SITE_TERMS) or bool(
+        return any(f" {term} " in words for term in SECTION_BY_NAME) or bool(
             re.search(r"\b(close|back|next|previous|this|that|there|it)\b", query)
         )
     return bool(PERSON.search(query) and (
-        PERSONAL_QUESTION.search(query) or any(f" {term} " in words for term in SITE_TERMS)
+        PERSONAL_QUESTION.search(query) or any(f" {term} " in words for term in SECTION_BY_NAME)
     ))
 
 
