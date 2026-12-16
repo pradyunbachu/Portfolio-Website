@@ -1,0 +1,19 @@
+{
+  "end": [
+    "Endicol.", "ENDICOL!", "End the call.", "End call", "End this call now.",
+    "Can you end our session?", "Could you please end the call?", "Please end my chat.",
+    "Hey, would you hang up?", "Okay, please hang up.", "Hang up now.", "Hangup.",
+    "Disconnect", "Stop listening", "Please turn off the microphone",
+    "Turn the mic off now", "Let's end the conversation.", "Alright, end this session please."
+  ],
+  "keep": [
+    "Don't end the call.", "Do not hang up.", "Please don’t disconnect.",
+    "Never stop listening", "Don't Endicol", "Endicol is a word.", "Tell me about Endicol.",
+    "How do I end the call?", "Can you explain how to hang up?", "What if I say end the call?",
+    "Can you not end the call?", "Don't turn the mic off", "Stop.", "Pause", "Go back",
+    "Close the project.", "Open Lotus.", "End the call after you show me his skills",
+    "Hang up the phone later", "End the call? No, keep going.", "End of call", "And Nicole",
+    "And the goal", "And the coal", "And to call", "And the call",
+    "End", "The call", "End the", "Please", "End the code", "End the fall", "What did he build at Deepgram?"
+  ]
+}

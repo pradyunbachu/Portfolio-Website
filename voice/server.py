@@ -45,6 +45,8 @@ app.add_middleware(CORSMiddleware, allow_origins=ORIGINS)
 
 # Reuse only the public site data. Read once on startup, never per question.
 portfolio = json.loads(Path(__file__).with_name("portfolio.json").read_text())
+# Keep browser-only commands out of both the model and the spoken redirect.
+END_CALL = re.compile(portfolio.pop("endCallPattern"))
 work = {key: portfolio[key] for key in ("about", "experience")}
 work_facts = json.dumps(work)
 
@@ -67,6 +69,10 @@ section_facts = {
     "top": "The project player is at the top of the page.",
 }
 all_facts = json.dumps(portfolio)
+# Ambiguous sound-alikes get a retry prompt, never an automatic disconnect.
+HANGUP_HELP = "Say ‘hang up’ or tap Visi to end the call."
+HANGUP_RETRY = {"and the goal", "and the coal", "and to call", "and the call"}
+HANGUP_HINTS = ["end the call", "hang up", "stop listening"]
 keyterms = ["Pradyun Bachu", "UW Madison", *[p["title"] for p in portfolio["projects"]],
             *[job["org"] for job in work["experience"]]]
 PROMPT = """You are Pradyun Bachu’s AI portfolio guide. Refer to him in third person.
@@ -209,7 +215,7 @@ def in_scope(text, has_context=False):
     query = normalize(text)
     if not query or PRIVATE_OR_TASK.search(query):
         return False
-    if re.fullmatch(r"(?:can you |please )?(?:end (?:the |this |our )?call|disconnect|hang up|stop listening)", query):
+    if END_CALL.fullmatch(query):
         return False
     if requested_section(query):
         return True
@@ -277,7 +283,13 @@ class VoiceTurns(FrameProcessor):
                 return
 
             if isinstance(frame, TranscriptionFrame):
-                if re.fullmatch(r"(?:please )?(?:end (?:the |this |our )?call|disconnect|hang up|stop listening)[.?!]?", frame.text.strip(), re.I):
+                query = normalize(frame.text)
+                if END_CALL.fullmatch(query):
+                    return
+                if query in HANGUP_RETRY or re.fullmatch(
+                    r"how (?:can|do) i (?:end (?:the|this) call|hang up|disconnect)", query
+                ):
+                    await self.push_frame(TTSSpeakFrame(HANGUP_HELP, append_to_context=False))
                     return
                 if not in_scope(frame.text, self.has_context):
                     await self.push_frame(TTSSpeakFrame(REDIRECT, append_to_context=False))
@@ -308,7 +320,7 @@ def build_worker(socket: WebSocket, key: str):
             eot_threshold=0.8,
             eot_timeout_ms=2500,
             min_confidence=0.5,
-            keyterm=keyterms,
+            keyterm=keyterms + HANGUP_HINTS,
         ),
     )
     llm = PortfolioLLM(

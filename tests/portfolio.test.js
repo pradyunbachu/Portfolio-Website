@@ -204,3 +204,22 @@ test('late callbacks cannot navigate or restart after a disconnect', async () =>
   assert.equal(find('dialog'), null);
   assert.deepEqual(scrolled, []);
 });
+
+test('a final Endicol releases the mic exactly once, even inside a project', async () => {
+  const session = await start();
+  await click('#project-lotus');
+  const input = (text, final) => act(async () => {
+    session.callbacks.onUserInput({ text, final, input_type: 'transcription' });
+  });
+  await input('Endicol', false);
+  await input("Don't end the call.", true);
+  await input('How do I end the call?', true);
+  await act(async () => session.callbacks.onBotOutput({ text: 'Say end the call.' }));
+  connected(session);
+  await input('Endicol.', true);
+  await input('Endicol.', true);
+  assert.equal(session.disconnects, 1);
+  assert.equal(session.isMicEnabled, false);
+  await click('.close');
+  stopped(session);
+});

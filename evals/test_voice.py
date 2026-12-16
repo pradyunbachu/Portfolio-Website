@@ -30,7 +30,7 @@ class ReleaseTests(unittest.IsolatedAsyncioTestCase):
 
     def test_export_contains_public_facts_without_contact_or_media_fields(self):
         data = json.loads(Path("voice/portfolio.json").read_text())
-        self.assertEqual(set(data), {"about", "experience", "skills", "projects", "sections"})
+        self.assertEqual(set(data), {"about", "experience", "skills", "projects", "sections", "endCallPattern"})
         for project in data["projects"]:
             self.assertTrue(project["keywords"])
             self.assertFalse({"links", "cover", "images"} & project.keys())

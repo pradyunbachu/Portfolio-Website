@@ -1,6 +1,8 @@
 """Offline checks. Run node voice/export.mjs before the first run."""
 
+import json
 import unittest
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 from pipecat.frames.frames import (
@@ -12,7 +14,7 @@ from pipecat.frames.frames import (
 )
 from pipecat.processors.frame_processor import FrameDirection
 
-from voice.server import VoiceTurns, facts_for, in_scope, sections, speech_intent
+from voice.server import END_CALL, HANGUP_HELP, VoiceTurns, facts_for, in_scope, normalize, sections, speech_intent
 
 
 class VoiceTurnTests(unittest.IsolatedAsyncioTestCase):
@@ -34,6 +36,29 @@ class VoiceTurnTests(unittest.IsolatedAsyncioTestCase):
         for frame in frames:
             await self.gate.process_frame(frame, FrameDirection.DOWNSTREAM)
         return [call.args[0] for call in self.gate.push_frame.await_args_list]
+
+    async def test_browser_hangups_never_trigger_a_reply(self):
+        examples = json.loads(Path("tests/hangup.json").read_text())
+        for phrase in examples["end"]:
+            with self.subTest(phrase=phrase):
+                self.assertFalse(in_scope(phrase, has_context=True))
+                frame = TranscriptionFrame(phrase, "", "", finalized=True)
+                self.assertEqual(await self.send(frame), [])
+        for phrase in examples["keep"]:
+            self.assertIsNone(END_CALL.fullmatch(normalize(phrase)), phrase)
+        self.assertNotIn("endicol", facts_for("Show me his projects").lower())
+
+    async def test_ambiguous_audio_offers_a_retry_and_leaves_the_call_usable(self):
+        for phrase in ["And the coal.", "And the goal.", "And to call.", "How do I end the call?"]:
+            self.gate.push_frame.reset_mock()
+            frames = await self.send(TranscriptionFrame(phrase, "", "", finalized=True))
+            self.assertEqual(len(frames), 1)
+            self.assertIsInstance(frames[0], TTSSpeakFrame)
+            self.assertEqual(frames[0].text, HANGUP_HELP)
+            self.assertFalse(frames[0].append_to_context)
+        self.gate.push_frame.reset_mock()
+        question = TranscriptionFrame("Show me Lotus.", "", "", finalized=True)
+        self.assertEqual(await self.send(question), [question])
 
     def test_portfolio_questions_and_follow_ups(self):
         for query in ["What did Pradyun study?", "Show me the grocery app", "Go to skills",

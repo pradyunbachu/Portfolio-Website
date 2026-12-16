@@ -44,3 +44,18 @@ For a router-only edge case such as a negated command, add an example to [the na
 ## Automation
 
 The [offline workflow](../.github/workflows/evals.yml) runs on PRs and can be run manually. The [Pages workflow](../.github/workflows/deploy.yml) requires it before building. After deployment, it retries the public checks for CDN propagation and uploads the result. A post-deploy failure flags a site that is already published. It does not roll back a release. The separate Vercel service still has its own deployment process. Neither workflow starts a billed voice session.
+
+## Hang-up recognition
+
+The offline suite replays [shared commands and near misses](../tests/hangup.json) against the browser and server. It also checks that a final “Endicol” ends the session once while a partial transcript, a negation or Visi saying the command leaves it open.
+
+For a paid recognition comparison on macOS, use the Samantha, Daniel and Aman voices and a locally configured Deepgram API key. From the repo root run
+
+```sh
+node voice/export.mjs
+.venv/bin/python -m evals.hangup --live
+```
+
+This generates 36 speech clips and sends each to Flux twice, with and without the hang-up hints. Each clip gets an isolated stream with trailing silence. Both sets use the current browser command rule. The run reports missed commands, unwanted disconnects and missing transcripts. Any of those outcomes in the hinted set fails the check. The JSON in `.eval-results/hangup.json` contains generated prompts and their synthetic transcripts. Replay the scoring offline with `.venv/bin/python -m evals.hangup --score`.
+
+This measures recognition on isolated synthetic clips. Test real-time turn handling, WebSocket closure and microphone release separately in a browser. Neither paid probe runs in CI.

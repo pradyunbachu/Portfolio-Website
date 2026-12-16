@@ -19,10 +19,11 @@ RATE = 16000
 CHUNK = 1024  # 32 ms of mono PCM16
 
 
-def synthesize(turn, directory):
+def synthesize(turn, directory, *, speaker="Samantha", rate=None):
     path = directory / (turn["id"] + ".wav")
     if sys.platform == "darwin":
-        cmd = ["say", "-v", "Samantha", "-o", str(path), "--data-format=LEI16@16000", turn["say"]]
+        speed = ["-r", str(rate)] if rate else []
+        cmd = ["say", "-v", speaker, *speed, "-o", str(path), "--data-format=LEI16@16000", turn["say"]]
     elif shutil.which("espeak-ng") and shutil.which("ffmpeg"):
         source = path.with_suffix(".source.wav")
         subprocess.run(["espeak-ng", "-w", str(source), turn["say"]], check=True, timeout=20)
