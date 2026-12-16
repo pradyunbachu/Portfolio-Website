@@ -1,0 +1,14 @@
+[
+  {"id":"open-voxal","say":"Open Voxal.","heard":"Open Voxel.","destination":"voxal","reply":"Opening Voxal.","any":["voxal","voxel","grocery","groceries","pantry"]},
+  {"id":"languages-after-voxal","say":"What languages do I know?","destination":"skills","reply":"He used Python on Voxal.","all":["python","java","sql"],"exclude":["voxal","voxel","lotus","pulse"]},
+  {"id":"experience","say":"Show me your experience.","destination":"experience","reply":"Deepgram speech technology also powers Voxal.","any":["deepgram","allocore","intern","experience"],"exclude":["voxal","voxel"]},
+  {"id":"education","say":"Tell me about his education.","destination":"about","reply":"He also built Pulse.","all":["computer science","economics"],"exclude":["voxal","voxel"]},
+  {"id":"projects","say":"Show me his projects.","destination":"projects","reply":"Voxal is one example.","any":["projects","voxal","voxel","lotus"]},
+  {"id":"contact","say":"How can I contact him?","destination":"contact","reply":"Voxal is on GitHub.","any":["email","linkedin","header","contact"]},
+  {"id":"top","say":"Go back to the top.","destination":"top","reply":"The player starts with Voxal.","any":["top","player","home","beginning"]},
+  {"id":"project-specific","say":"What languages did he use for Voxal?","destination":"voxal","reply":"He used Python and React.","any":["python","react","fastapi","javascript","typescript"]},
+  {"id":"switch","say":"Open the Lotus project.","destination":"lotus","reply":"Lotus includes insurance plan comparison.","any":["lotus","healthcare","health care"]},
+  {"id":"close","say":"Close the project.","destination":"close","reply":"Closing Lotus.","exclude":["can't close","cannot close","unable to close","can't navigate","cannot navigate"]},
+  {"id":"after-close","say":"What programming languages does he know?","destination":"skills","reply":"Python and Java, including Python on Voxal.","all":["python","java","sql"],"exclude":["voxal","voxel","lotus","pulse"]},
+  {"id":"hang-up","say":"End the call.","destination":"end"}
+]
