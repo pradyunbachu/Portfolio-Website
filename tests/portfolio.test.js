@@ -87,6 +87,7 @@ test('header, visible section order, social links and all project dialogs', asyn
   for (const { label, url } of contact.links) {
     const link = find('#contact [aria-label="' + label + '"]');
     assert.equal(link.getAttribute('href'), url);
+    assert.equal(link.target, label === 'Email' ? '' : '_blank', label);
   }
   for (const project of projects) {
     await click('#project-' + project.id);

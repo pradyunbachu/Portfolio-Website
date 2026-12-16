@@ -17,8 +17,11 @@ export default function SocialLinks() {
     <div id="contact" className="social">
       {Object.entries(icons).map(([label, icon]) => {
         const { url } = contact.links.find(link => link.label === label);
+        const external = url.startsWith('https://');
         return (
-          <a key={label} href={url} title={label} aria-label={label}>
+          <a key={label} href={url} title={label} aria-label={label}
+            target={external ? '_blank' : undefined}
+            rel={external ? 'noopener noreferrer' : undefined}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               {icon}
             </svg>
