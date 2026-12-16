@@ -85,6 +85,18 @@ test('negations, comparisons, refusals and generic words never pick a project fr
 
 test('section questions win over project mentions in every chunk of the reply', () => {
   for (const [question, expected] of Object.entries({
+    'What about Python?': 'skills',
+    'What frameworks do I use?': 'skills',
+    'Tell me about yourself': 'about',
+    'What about school?': 'about',
+    'What did I study?': 'about',
+    'How can I get in touch?': 'contact',
+    'Let me see the social links': 'contact',
+    'What about the software engineer intern?': 'experience',
+    'Can I see the work?': 'projects',
+    'Take me to the beginning': 'top',
+    'Project shuffle': 'top',
+    'Show me the about section': 'about',
     'What languages do I know?': 'skills',
     'What programming languages does he know?': 'skills',
     'Tell me about his skills': 'skills',
