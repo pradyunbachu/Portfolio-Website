@@ -10,6 +10,8 @@ The React site opens a Pipecat WebSocket session with Flux STT, Think Fast and F
 Click the corner character once to start. The indicator shows when the mic is on.
 Say “stop” to interrupt a reply while staying connected. Say “end the call” or tap Ink again to disconnect.
 The microphone stays active when switching tabs and navigating project details.
+“Hang up” and “stop listening” also disconnect. If a command is unclear, tap Visi to end the call.
+Run `node voice/export.mjs` after changing the browser command grammar so the backend shares it.
 “Show me the grocery app” opens Voxal. “Close it” closes the project only.
 “Go to skills” scrolls the page. Only final speech triggers these actions.
 Deepgram processes audio, questions and public portfolio context. Usage can incur charges.

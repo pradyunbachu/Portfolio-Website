@@ -51,11 +51,19 @@ export function matchTopic(text) {
 const negated = /\b(dont|do not|never|not|didnt|shouldnt|without opening|stay here)\b/;
 const comparison = /\b(compare|comparison|versus|vs|difference|between)\b/;
 const navigate = /\b(show|open|take me|go to|go back to|bring me|bring up|pull up|navigate|scroll|jump|head to|switch to|let me see|can i see|can i view|display|find)\b/;
-const endCall = /^(?:(?:can you|could you|please|lets) )?(?:end (?:the |this |our |my )?(?:call|session|conversation|chat)|hang up|disconnect|stop listening|turn (?:off (?:the )?mic(?:rophone)?|(?:the )?mic(?:rophone)? off))(?: please| now)?$/;
+// Export this same anchored pattern to the voice server. Only a whole final
+// utterance can hang up. Keep observed STT errors separate from real commands.
+const leadIn = '(?:(?:ok|okay|alright|hey) )?(?:(?:can you|could you|would you|lets) )?(?:please )?';
+const commands = [
+  'end (?:the |this |our |my )?(?:call|session|conversation|chat)',
+  'hang ?up', 'disconnect', 'stop listening',
+  'turn (?:off (?:the )?mic(?:rophone)?|(?:the )?mic(?:rophone)? off)',
+];
+export const endCall = new RegExp(`^(?:endicol|${leadIn}(?:${commands.join('|')})(?: please| now)?)$`);
 
 export function voiceCommand(text, previous) {
   const query = normalize(text);
-  if (endCall.test(query.replace(/^(?:ok|okay|alright|hey) /, ''))) return 'end';
+  if (endCall.test(query)) return 'end';
   if (negated.test(query)) return;
   if (/^(?:please |can you )?(?:close|dismiss|exit)(?: (?:the |this )?(?:it|that|this|project|window|dialog|details))?(?: please)?$/.test(query)
     || /^(?:go |take me )?back$/.test(query)) return 'close';

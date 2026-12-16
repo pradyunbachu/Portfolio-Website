@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { projects } from '../src/data/content.js';
@@ -137,4 +138,10 @@ test('explicit project questions take priority over section terms and reply word
   router.hear('Do not open his experience');
   router.respond('Voxal.');
   assert.deepEqual(shown, ['voxal', 'lotus', 'skills']);
+});
+
+test('only explicit standalone commands and known mishearings end a call', () => {
+  const examples = JSON.parse(readFileSync('tests/hangup.json', 'utf8'));
+  for (const text of examples.end) assert.equal(voiceCommand(text, 'lotus'), 'end', text);
+  for (const text of examples.keep) assert.notEqual(voiceCommand(text, 'lotus'), 'end', text);
 });
