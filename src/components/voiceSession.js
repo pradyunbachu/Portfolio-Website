@@ -1,32 +1,10 @@
 import { createVoiceRouter } from '../data/voiceNavigation';
 import { PipecatClient } from '@pipecat-ai/client-js';
-import { WebSocketTransport, WavMediaManager } from '@pipecat-ai/websocket-transport';
+import { WebSocketTransport } from '@pipecat-ai/websocket-transport';
+import { GuideAudio } from './GuideAudio';
 
 const endpoint = import.meta.env.VITE_VOICE_URL || 'http://127.0.0.1:7860/voice';
 const wsUrl = endpoint.replace(/^http/, 'ws');
-
-// WavMediaManager queues PCM without emitting remote volume events.
-class GuideAudio extends WavMediaManager {
-  constructor(onLevel) {
-    super(512, 16000);
-    this.onLevel = onLevel;
-  }
-
-  bufferBotAudio(data, id) {
-    const samples = super.bufferBotAudio(data, id);
-    if (!samples?.length) return samples;
-    let energy = 0;
-    for (const sample of samples) energy += sample * sample;
-    const rms = Math.sqrt(energy / samples.length) / 32768;
-    this.onLevel(Math.min(1, rms * 7));
-    return samples;
-  }
-
-  interruptBotAudio() {
-    this.onLevel(0);
-    return super.interruptBotAudio();
-  }
-}
 
 export async function connectVoice({ signal, onStatus, onLevel, onEnd, topic, onNavigate }) {
   const router = createVoiceRouter(topic, onNavigate, onEnd);
@@ -78,7 +56,7 @@ async function runConnection({ signal, onStatus, onLevel, onEnd, handleSpeech, o
   };
   const listen = active(() => onStatus('Listening'));
   const client = new PipecatClient({
-    transport: new WebSocketTransport({ mediaManager: new GuideAudio(active(onLevel)) }),
+    transport: new WebSocketTransport({ mediaManager: new GuideAudio(active(onLevel), signal) }),
     enableCam: false,
     enableMic: true,
     callbacks: {
