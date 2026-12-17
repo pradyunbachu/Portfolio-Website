@@ -69,6 +69,11 @@ nav a { display: inline-flex; align-items: center; min-height: 42px; gap: 5px }
 nav h1 { color: var(--ink); font-weight: 540; font-size: 15px; letter-spacing: -.035em }
 .menu { position: relative; justify-self: start; z-index: 2 }
 .menu button { display: flex; align-items: center; width: 44px; height: 44px }
+.menu button path { transform-origin: 10px 10px }
+.menu button path:first-child { transform: translateY(-3px) }
+.menu button path:last-child { transform: translate(-2px, 3px) scaleX(.75) }
+.menu button[aria-expanded=true] path:first-child { transform: rotate(45deg) }
+.menu button[aria-expanded=true] path:last-child { transform: rotate(-45deg) }
 #navigation {
   position: absolute;
   top: 100%;
@@ -238,7 +243,34 @@ footer { margin: 80px 0 24px; font-size: 12px; color: var(--muted) }
   .home-entry .player { animation: player-arrival 480ms var(--ease) 40ms backwards }
   @keyframes page-fade { from { opacity: 0 } }
   @keyframes player-arrival { from { opacity: 0; transform: translateY(10px) } }
-  #navigation:not([hidden]) { animation: enter 150ms var(--ease) }
+  .menu button path { transition: transform 200ms var(--ease) }
+  .menu button { transform-origin: 10px center }
+  :is(.menu, .hero-tools, .transport) button:active, .close:active {
+    transform: scale(.91);
+    transition-duration: 80ms;
+  }
+  .hero-tools button[aria-pressed=true] svg,
+  .transport button:is([aria-pressed=true], [aria-expanded=true]) svg {
+    animation: engage 200ms var(--ease);
+  }
+  @keyframes engage {
+    from { opacity: .6; transform: scale(.8) }
+    65% { transform: scale(1.06) }
+  }
+  #navigation {
+    transition: opacity 150ms ease-out, transform 200ms var(--ease), display 200ms allow-discrete;
+  }
+  #navigation[hidden] {
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-4px) scale(.97);
+    transition-duration: 120ms;
+  }
+  @starting-style {
+    #navigation:not([hidden]) { opacity: 0; transform: translateY(-4px) scale(.97) }
+  }
+  #navigation a { transition: background-color 140ms, color 140ms, transform 140ms var(--ease) }
+  #navigation a:active { transform: scale(.96) }
   dialog[open] { animation: enter 200ms var(--ease) }
   @keyframes enter { from { opacity: 0; transform: translateY(6px) scale(.98) } }
 }
