@@ -94,4 +94,4 @@
   .track small { font-size: 11px }
   .player { width: 90% }
 }
-header:has(.player) { min-height: 590px }
+header:has(.player) { min-height: clamp(500px, 100svh - var(--nav-height), 590px) }

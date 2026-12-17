@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 export default function SoundToggle() {
-  const [enabled, setEnabled] = useState(() => localStorage.getItem('sound') !== 'off');
+  const [enabled, setEnabled] = useState(() => localStorage.getItem('sound') === 'on');
 
   useEffect(() => {
     if (!enabled) return;
