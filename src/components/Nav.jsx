@@ -33,7 +33,8 @@ export default function Nav() {
         <button ref={toggle} aria-expanded={open} aria-controls="navigation"
           aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
           <svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <path d={open ? 'M4 4l12 12M4 16 16 4' : 'M2 7h16M2 13h12'} />
+            <path d="M2 10h16" />
+            <path d="M2 10h16" />
           </svg>
         </button>
         <div id="navigation" hidden={!open} onClick={() => setOpen(false)}>

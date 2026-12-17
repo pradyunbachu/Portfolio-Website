@@ -32,7 +32,6 @@ before(async () => {
       return Response.json({ available: true });
     },
   });
-  window.localStorage.setItem('sound', 'off');
   window.HTMLElement.prototype.scrollIntoView = function () { scrolled.push(this.id); };
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   window.HTMLDialogElement.prototype.close = function () {
@@ -71,10 +70,31 @@ after(async () => {
   rmSync(cacheDir, { recursive: true, force: true });
 });
 
+test('click sounds start muted and remember an explicit opt-in', async t => {
+  const toggle = '.hero-tools button';
+  assert.equal(find(toggle).getAttribute('aria-pressed'), 'false');
+  let plays = 0;
+  globalThis.Audio = class { async play() { plays++; } };
+  t.after(() => {
+    delete globalThis.Audio;
+    localStorage.removeItem('sound');
+  });
+  await click(toggle);
+  assert.equal(localStorage.getItem('sound'), 'on');
+  await act(async () => root.render(null));
+  await act(async () => root.render(createElement(App)));
+  assert.equal(find(toggle).getAttribute('aria-pressed'), 'true');
+  await click('.menu button');
+  assert.equal(plays, 1);
+  await click(toggle);
+  assert.equal(localStorage.getItem('sound'), 'off');
+});
+
 test('header, visible section order, social links and all project dialogs', async () => {
   assert.deepEqual(Array.from(document.querySelectorAll('main section'), el => el.id),
     ['about', 'projects', 'experience', 'skills']);
-  assert.equal(find('.down').hash, '#about');
+  assert.equal(find('.about-link').hash, '#about');
+  assert.equal(find('.about-link').textContent.trim(), 'About me');
   assert.equal(find('#navigation').hidden, true);
   await click('[aria-label="Open menu"]');
   assert.equal(find('#navigation').hidden, false);
