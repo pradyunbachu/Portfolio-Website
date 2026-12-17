@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { projects } from '../data/content';
+import ProjectArrow from './ProjectArrow';
 import ProjectCover from './ProjectCover';
 import './player.css';
 
@@ -93,7 +94,7 @@ export default function ProjectPlayer({ onOpen }) {
         </button>
       )}
       <div className="track" aria-live="polite">
-        <button onClick={openCurrent} aria-haspopup="dialog">{current.title} <span aria-hidden="true">↗</span></button>
+        <button onClick={openCurrent} aria-haspopup="dialog">{current.title}<span><ProjectArrow /></span></button>
         <small>0{index + 1} / 0{order.length}</small>
         <p>{current.summary}</p>
       </div>
