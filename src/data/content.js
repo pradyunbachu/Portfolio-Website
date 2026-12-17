@@ -18,7 +18,7 @@ export const skills = [
   },
   {
     label: "Data & Cloud",
-    items: ["Databricks", "Airflow", "dbt", "PostgreSQL", "TimescaleDB", "Pentaho", "AWS (S3)", "Docker", "GitHub Actions", "Supabase", "Git", "Tableau"],
+    items: ["Databricks", "Airflow", "dbt", "PostgreSQL", "TimescaleDB", "Pentaho", "AWS", "Docker", "GitHub Actions", "Supabase", "Git", "Tableau"],
   },
 ];
 
