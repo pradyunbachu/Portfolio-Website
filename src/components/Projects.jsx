@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import ProjectArrow from './ProjectArrow';
 import ProjectCover from './ProjectCover';
 import Section from './Section';
 import { projects } from '../data/content';
@@ -21,7 +22,7 @@ export function ProjectDialog({ project, onClose, guideHost }) {
         <small>{tech.join(' · ')}</small>
         {links.length > 0 && <div className="links">
           {links.map(({ url, label }) => (
-            <a className="button" key={url} href={url} target="_blank" rel="noreferrer">{label} ↗</a>
+            <a className="button" key={url} href={url} target="_blank" rel="noreferrer">{label}<ProjectArrow /></a>
           ))}
         </div>}
       </div>
